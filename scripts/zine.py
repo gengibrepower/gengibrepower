@@ -27,7 +27,7 @@ FEATURED = None
 
 # Página de mangá: o principal grande em cima; embaixo, um médio (size="m") alto à esquerda
 # e dois pequenos empilhados à direita.
-CW = 415  # largura de cada card; dois lado a lado cabem na coluna de ~834px do GitHub
+CW = 405  # o GitHub põe 20px à direita de img align=left: 405 + 20 + 405 cabe na coluna de ~834px
 PROJECTS = [
     dict(title="Exchange", tech="RUST", desc="Simulador de exchange com matching determinístico e event sourcing.", repo="https://github.com/gengibrepower/Exchange", file="exchange", size="m"),
     dict(title="cross-border-pay", tech="GO", desc="Gateway de pagamentos internacionais, com ledger de partidas dobradas e idempotência.", repo="https://github.com/gengibrepower/cross-border-pay", file="cross-border-pay"),
