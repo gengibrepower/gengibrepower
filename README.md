@@ -1,4 +1,4 @@
-<a href="#"><picture><source media="(max-width: 767px)" srcset="assets/m/hero.3020acae.svg"><img src="assets/hero.870c98b7.svg" alt="Felipe Gegembauer. dev backend · sistemas distribuídos · redes. Estudante de Engenharia de Software na PUCPR. Trabalho com Node.js e TypeScript e, nos projetos pessoais, mexo com sistemas distribuídos e redes. Stack: Zig, C, Rust, Go, TypeScript, Node, SQL, Linux." width="100%"></picture></a>
+<a href="#"><picture><source media="(max-width: 767px)" srcset="assets/m/hero.74e84f0f.svg"><img src="assets/hero.de17b426.svg" alt="Felipe Gegembauer. dev backend · programação de sistemas. Estudante de Engenharia de Software na PUCPR. Trabalho com Node.js e TypeScript e, nos projetos pessoais, escrevo software de baixo nível em Zig, Rust e C. Stack: Zig, C, Rust, Go, TypeScript, Node, SQL, Linux." width="100%"></picture></a>
 
 <p align="center">
 <a href="#"><picture><source media="(max-width: 767px)" srcset="assets/m/sec-projetos.a62f00a7.svg"><img src="assets/sec-projetos.e8ec29c3.svg" alt="Projetos" width="100%"></picture></a>

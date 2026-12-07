@@ -45,8 +45,8 @@ PROJECTS = [
     dict(title="AMPS", tech="TYPESCRIPT", desc="Estacionamento modelado como grafo de vagas e vias, com roteamento.", repo="https://github.com/gengibrepower/AMPS", file="amps"),
 ]
 
-BIO = "Estudante de Engenharia de Software na PUCPR. Trabalho com Node.js e TypeScript e, nos projetos pessoais, mexo com sistemas distribuídos e redes."
-TAG = "dev backend · sistemas distribuídos · redes"
+BIO = "Estudante de Engenharia de Software na PUCPR. Trabalho com Node.js e TypeScript e, nos projetos pessoais, escrevo software de baixo nível em Zig, Rust e C."
+TAG = "dev backend · programação de sistemas"
 STACK = ["Zig", "C", "Rust", "Go", "TypeScript", "Node", "SQL", "Linux"]
 LOW_LEVEL = {"Zig", "C", "Rust"}
 LINKEDIN = "https://www.linkedin.com/in/felipe-gegembauer/"
