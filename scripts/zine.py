@@ -25,8 +25,9 @@ AVATAR = Path(__file__).with_name("avatar.jpg")
 # )
 FEATURED = None
 
-# Três cards numa linha; size "m" = médio (mais largo e vermelho), "s" = pequeno.
-SIZES = {"s": 240, "m": 350}
+# Página de mangá: o principal grande em cima; embaixo, um médio (size="m") alto à esquerda
+# e dois pequenos empilhados à direita.
+CW = 415  # largura de cada card; dois lado a lado cabem na coluna de ~834px do GitHub
 PROJECTS = [
     dict(title="Exchange", tech="RUST", desc="Simulador de exchange com matching determinístico e event sourcing.", repo="https://github.com/gengibrepower/Exchange", file="exchange", size="m"),
     dict(title="cross-border-pay", tech="GO", desc="Gateway de pagamentos internacionais, com ledger de partidas dobradas e idempotência.", repo="https://github.com/gengibrepower/cross-border-pay", file="cross-border-pay"),
@@ -285,31 +286,42 @@ def featured(w, p):
     write(w, h, body, f"Projeto principal, em desenvolvimento: {p['title']} ({p['tech']}): {p['desc']} Agora: {p['note']}", 11, f"card-{p['file']}.svg")
 
 
-def card(p, numeral, cw, pos, h=None):
-    """Card de coluna. Sem h devolve a altura que ele precisa; com h, desenha."""
+def card(p, numeral, h=None):
+    """Médio: alto e vermelho, à esquerda. Pequeno: horizontal, empilhado à direita.
+    Sem h devolve a altura que precisa; com h, desenha."""
     medium = p.get("size") == "m"
-    bg, num_c, title_c, tag_bg, tag_c, desc_c = (RED, INK, PAPER, PAPER, RED, INK) if medium else (PAPER, RED, INK, INK, PAPER, SOFT)
-    first, last_col = pos == 0, pos == 2
-    x = 20 if first else 26
-    inner = cw - x - 24
-    title_size = dela.fit([p["title"]], 28 if medium else 23, inner)
-    title_y = 92 + title_size * 1.05
-    desc_size = 16 if medium else 15
+    if medium:
+        bg, num_c, title_c, tag_bg, tag_c, desc_c = RED, INK, PAPER, PAPER, RED, INK
+        x, num_size, num_y = 24, 72, 96
+        inner = CW - x - 36
+        title_size = dela.fit([p["title"]], 32, inner)
+        title_y = num_y + 30 + title_size
+        desc_size = 16
+        # corte diagonal do lado que encosta nos pequenos
+        poly = [(4, 4), (CW - 4, 4), (CW - 14, (h or 0) - 4), (4, (h or 0) - 4)]
+    else:
+        bg, num_c, title_c, tag_bg, tag_c, desc_c = PAPER, RED, INK, INK, PAPER, SOFT
+        num_size, num_y = 48, 70
+        x = 24 + brush.width(numeral, num_size) + 18
+        inner = CW - x - 24
+        title_size = dela.fit([p["title"]], 22, inner)
+        title_y = 26 + title_size
+        desc_size = 15
+        poly = [(12, 4), (CW - 4, 4), (CW - 4, (h or 0) - 4), (4, (h or 0) - 4)]
     desc, last = paragraph(p["desc"], serif, desc_size, x, title_y + 44 + desc_size * 1.5, inner, desc_c, 1.5)
     if h is None:
-        return last + 34
+        return last + 26
     tag_svg, _ = tag(p["tech"], 12, x, title_y + 14, tag_bg, tag_c)
     title_d = dela.path(p["title"], title_size, x, title_y)
-    # cortes diagonais entre vizinhos; lado a lado formam uma faixa de mangá
-    poly = [(4 if first else 10, 4), (cw - 4 if first or last_col else cw - 6, 4), (cw - 4 if last_col else cw - 12, h - 4), (4, h - 4)]
     points = " ".join(f"{a},{b:.0f}" for a, b in poly)
     body = f"""
-  <rect width="{cw}" height="{h:.0f}" fill="{INK}"/>
-  <polygon points="{points}" fill="{bg}"/>
-  <path d="{brush.path(numeral, 56, x, 78)}" fill="{num_c}"/>
+  <rect width="{CW}" height="{h:.0f}" fill="{INK}"/>
+  <clipPath id="panel"><polygon points="{points}"/></clipPath>
+  <g clip-path="url(#panel)"><rect width="{CW}" height="{h:.0f}" fill="{bg}"/>{f'<circle cx="{CW - 30}" cy="{h + 10:.0f}" r="150" fill="url(#halftone)" style="mix-blend-mode:multiply" opacity="0.5"/>' if medium else ""}</g>
+  <path d="{brush.path(numeral, num_size, 24, num_y)}" fill="{num_c}"/>
   {shadowed(title_d, title_c, INK, 2, 2) if medium else f'<path d="{title_d}" fill="{title_c}"/>'}
   {tag_svg}{desc}"""
-    write(cw, h, body, f"{p['title']} ({p['tech']}): {p['desc']}", 21 + pos, f"card-{p['file']}.svg")
+    write(CW, h, body, f"{p['title']} ({p['tech']}): {p['desc']}", 21, f"card-{p['file']}.svg")
 
 
 def footer(w):
@@ -337,7 +349,7 @@ def footer(w):
     write(w, h, body, "LinkedIn — 七転八起: Caia sete vezes, levante-se oito", 5, "footer.svg")
 
 
-def readme(widths):
+def readme():
     def src(name):
         # versão pelo conteúdo: o cache de imagens do GitHub segura a URL antiga por horas
         return f"assets/{name}?v={hashlib.sha1((OUT / name).read_bytes()).hexdigest()[:8]}"
@@ -348,8 +360,12 @@ def readme(widths):
     def alt(p):
         return f"{p['title']} ({p['tech']}): {p['desc']}"
 
-    # largura em px (não %): o GitHub limita a imagem à coluna, então no celular cada card ocupa uma linha
-    row = "".join(f'<a href="{p["repo"]}"><img src="{src(f'card-{p["file"]}.svg')}" alt="{alt(p)}" width="{cw}"></a>' for p, cw in zip(PROJECTS, widths))
+    # largura em px (não %): o GitHub limita a imagem à coluna, então no celular cada card ocupa uma linha.
+    # O médio flutua à esquerda (align) e os pequenos se empilham do lado dele.
+    def img(p, extra=""):
+        return f'<a href="{p["repo"]}"><img{extra} src="{src(f"card-{p['file']}.svg")}" alt="{alt(p)}" width="{CW}"></a>'
+
+    row = img(medium, ' align="left"') + "".join(img(p) for p in smalls) + '<br clear="left">'
     top = f"{pic(f'card-{FEATURED["file"]}.svg', f'Projeto principal, em desenvolvimento: {alt(FEATURED)}', FEATURED['repo'])}\n" if FEATURED else ""
     text = f"""{pic("hero.svg", f"Felipe Gegembauer. {TAG}. {BIO} Stack: {', '.join(STACK)}.")}
 
@@ -363,19 +379,22 @@ def readme(widths):
     (OUT.parent / "README.md").write_text(text)
 
 
-assert len(PROJECTS) == 3, "a linha de cards foi desenhada pra 3 projetos"
+medium = next(p for p in PROJECTS if p.get("size") == "m")
+smalls = [p for p in PROJECTS if p is not medium]
+assert len(smalls) == 2, "o layout tem um médio e dois pequenos"
 for w in (W, MW):
     hero(w)
     section(w, len(PROJECTS) + bool(FEATURED))
     if FEATURED:
         featured(w, FEATURED)
     footer(w)
-# a coluna do README tem ~834px em telas de 1280px; 830 cabe numa linha só
-weights = [SIZES[p.get("size", "s")] for p in PROJECTS]
-widths = [round(830 * x / sum(weights)) for x in weights]
-numerals = "二三四" if FEATURED else "一二三"
-h = max(card(p, numerals[i], widths[i], i) for i, p in enumerate(PROJECTS))
-for i, p in enumerate(PROJECTS):
-    card(p, numerals[i], widths[i], i, h)
-readme(widths)
+numerals = iter("二三四" if FEATURED else "一二三")
+nums = {id(p): next(numerals) for p in [medium] + smalls}
+hs = max(card(p, nums[id(p)]) for p in smalls)
+# ~4px de folga por linha que o navegador põe embaixo de cada imagem inline
+hm = max(card(medium, nums[id(medium)]), 2 * hs + 8)
+card(medium, nums[id(medium)], hm)
+for p in smalls:
+    card(p, nums[id(p)], hs)
+readme()
 print("ok")
