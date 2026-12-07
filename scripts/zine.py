@@ -2,6 +2,7 @@
 # Uso: python scripts/zine.py assets   (o README.md vai pra pasta acima de assets)
 # Fontes (achadas pelo fc-match): Dela Gothic One, Yuji Syuku, JetBrains Mono, Noto Serif CJK JP.
 import base64
+import hashlib
 import subprocess
 import sys
 from pathlib import Path
@@ -337,14 +338,18 @@ def footer(w):
 
 
 def readme(widths):
+    def src(name):
+        # versão pelo conteúdo: o cache de imagens do GitHub segura a URL antiga por horas
+        return f"assets/{name}?v={hashlib.sha1((OUT / name).read_bytes()).hexdigest()[:8]}"
+
     def pic(name, alt, href="#"):
-        return f'<a href="{href}"><picture><source media="(max-width: 767px)" srcset="assets/m/{name}"><img src="assets/{name}" alt="{alt}" width="100%"></picture></a>'
+        return f'<a href="{href}"><picture><source media="(max-width: 767px)" srcset="{src("m/" + name)}"><img src="{src(name)}" alt="{alt}" width="100%"></picture></a>'
 
     def alt(p):
         return f"{p['title']} ({p['tech']}): {p['desc']}"
 
     # largura em px (não %): o GitHub limita a imagem à coluna, então no celular cada card ocupa uma linha
-    row = "".join(f'<a href="{p["repo"]}"><img src="assets/card-{p["file"]}.svg" alt="{alt(p)}" width="{cw}"></a>' for p, cw in zip(PROJECTS, widths))
+    row = "".join(f'<a href="{p["repo"]}"><img src="{src(f'card-{p["file"]}.svg')}" alt="{alt(p)}" width="{cw}"></a>' for p, cw in zip(PROJECTS, widths))
     top = f"{pic(f'card-{FEATURED["file"]}.svg', f'Projeto principal, em desenvolvimento: {alt(FEATURED)}', FEATURED['repo'])}\n" if FEATURED else ""
     text = f"""{pic("hero.svg", f"Felipe Gegembauer. {TAG}. {BIO} Stack: {', '.join(STACK)}.")}
 
