@@ -23,7 +23,13 @@ AVATAR = Path(__file__).with_name("avatar.jpg")
 #     phases=["Visão", "Janela", "Toolkit", "Editor", "Markdown", "Polimento"], phase=0,
 #     note="O que está sendo feito agora, numa frase.",
 # )
-FEATURED = None
+FEATURED = dict(
+    title="Yohakio", tech="ZIG",
+    desc="App de notas próprio, escrito em Zig do zero: janela Wayland, renderização na GPU, toolkit de UI e editor com vim motions. O vault é só uma pasta de .md.",
+    repo="https://github.com/gengibrepower/yohakio", file="yohakio",
+    phases=["Visão", "Janela e texto", "Toolkit", "Editor", "Markdown", "Polimento"], phase=1,
+    note="Rumo ao M1: abrir a janela direto no Wayland e fazer um .md aparecer na tela, com texto renderizado na GPU.",
+)
 
 # Página de mangá: o principal grande em cima; embaixo, um médio (size="m") alto à esquerda
 # e dois pequenos empilhados à direita.
@@ -128,6 +134,7 @@ def frame(x, y, w, h, stroke=3):
 def write(w, h, body, aria, seed, name):
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h:.0f}" viewBox="0 0 {w} {h:.0f}" role="img" aria-label="{aria}">
   <defs>
+    <filter id="xerox"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.6" intercept="-0.25"/><feFuncG type="linear" slope="1.6" intercept="-0.25"/><feFuncB type="linear" slope="1.6" intercept="-0.25"/></feComponentTransfer></filter>
     <filter id="grain" x="0" y="0" width="100%" height="100%">
       <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="{seed}" stitchTiles="stitch"/>
       <feColorMatrix type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.07  0 0 0 0 0.07  0 0 0 -2.2 1.25"/>
@@ -186,13 +193,13 @@ def stack_panel(x, y, w, h=None):
 
 
 def photo_panel(x, y, w, h, ix, iy, size):
-    # a foto de perfil já vem em vermelho e preto, então entra sem filtro
+    # foto antiga de propósito: não repete o avatar atual do GitHub; o 七転八起 e as carpas vêm nela
     avatar = base64.b64encode(AVATAR.read_bytes()).decode()
     return f"""
   <clipPath id="photo"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath>
   <g clip-path="url(#photo)">
     <rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{RED}"/>
-    <image href="data:image/jpeg;base64,{avatar}" x="{ix}" y="{iy}" width="{size}" height="{size}"/>
+    <image href="data:image/jpeg;base64,{avatar}" x="{ix}" y="{iy}" width="{size}" height="{size}" filter="url(#xerox)" style="mix-blend-mode:multiply"/>
     <rect x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#dots)" opacity="0.18"/>
   </g>
   {frame(x, y, w, h)}"""
@@ -202,13 +209,13 @@ def hero(w):
     if w > MW:  # foto à direita, longe do avatar da barra lateral do GitHub
         name, _ = name_panel(10, 10, 488, 362)
         stack, _ = stack_panel(10, 380, 488, 150)
-        photo = photo_panel(506, 10, 330, 520, 506 - 60, 10, 520)
+        photo = photo_panel(506, 10, 330, 520, 506 - 120, 10, 520)
         h = 540
     else:  # celular: o avatar do GitHub fica em cima, então a foto vai pro fim
         name, nh = name_panel(10, 10, 400)
         stack, sh = stack_panel(10, 10 + nh + 8, 400)
         py = 10 + nh + 8 + sh + 8
-        photo = photo_panel(10, py, 400, 300, 10, py - 40, 400)
+        photo = photo_panel(10, py, 400, 300, 10, py - 70, 400)
         h = py + 300 + 10
     body = f"""
   <rect width="{w}" height="{h:.0f}" fill="{PAPER}"/>
