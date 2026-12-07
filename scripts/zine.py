@@ -14,14 +14,21 @@ OUT = Path(sys.argv[1])
 (OUT / "m").mkdir(parents=True, exist_ok=True)
 AVATAR = Path(__file__).with_name("avatar.jpg")
 
-# Projeto principal: preencha e rode o script. Ele entra em destaque no topo dos projetos
-# e no README. Exemplo:
-# FEATURED = dict(title="nome", tech="ZIG", desc="Uma frase.", repo="https://github.com/gengibrepower/nome", file="nome", wip=True)
+# Projeto principal: preencha e rode o script. Ele entra como um painel grande acima dos
+# outros, com a fase atual e o roadmap, e o README é reescrito. Exemplo:
+# FEATURED = dict(
+#     title="nome", tech="ZIG", desc="Uma ou duas frases sobre o projeto.",
+#     repo="https://github.com/gengibrepower/nome", file="nome",
+#     phases=["Visão", "Janela", "Toolkit", "Editor", "Markdown", "Polimento"], phase=0,
+#     note="O que está sendo feito agora, numa frase.",
+# )
 FEATURED = None
 
+# Três cards numa linha; size "m" = médio (mais largo e vermelho), "s" = pequeno.
+SIZES = {"s": 240, "m": 350}
 PROJECTS = [
+    dict(title="Exchange", tech="RUST", desc="Simulador de exchange com matching determinístico e event sourcing.", repo="https://github.com/gengibrepower/Exchange", file="exchange", size="m"),
     dict(title="cross-border-pay", tech="GO", desc="Gateway de pagamentos internacionais, com ledger de partidas dobradas e idempotência.", repo="https://github.com/gengibrepower/cross-border-pay", file="cross-border-pay"),
-    dict(title="Exchange", tech="RUST", desc="Simulador de exchange com matching determinístico e event sourcing.", repo="https://github.com/gengibrepower/Exchange", file="exchange"),
     dict(title="AMPS", tech="TYPESCRIPT", desc="Estacionamento modelado como grafo de vagas e vias, com roteamento.", repo="https://github.com/gengibrepower/AMPS", file="amps"),
 ]
 
@@ -123,7 +130,6 @@ def write(w, h, body, aria, seed, name):
       <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="{seed}" stitchTiles="stitch"/>
       <feColorMatrix type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.07  0 0 0 0 0.07  0 0 0 -2.2 1.25"/>
     </filter>
-    <filter id="xerox"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.6" intercept="-0.25"/><feFuncG type="linear" slope="1.6" intercept="-0.25"/><feFuncB type="linear" slope="1.6" intercept="-0.25"/></feComponentTransfer></filter>
     <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.4" fill="{INK}"/></pattern>
     <pattern id="halftone" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.6" fill="{RED}"/></pattern>
   </defs>
@@ -178,13 +184,13 @@ def stack_panel(x, y, w, h=None):
 
 
 def photo_panel(x, y, w, h, ix, iy, size):
-    # o 七転八起 e as carpas já vêm desenhados na foto
+    # a foto de perfil já vem em vermelho e preto, então entra sem filtro
     avatar = base64.b64encode(AVATAR.read_bytes()).decode()
     return f"""
   <clipPath id="photo"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath>
   <g clip-path="url(#photo)">
     <rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{RED}"/>
-    <image href="data:image/jpeg;base64,{avatar}" x="{ix}" y="{iy}" width="{size}" height="{size}" filter="url(#xerox)" style="mix-blend-mode:multiply"/>
+    <image href="data:image/jpeg;base64,{avatar}" x="{ix}" y="{iy}" width="{size}" height="{size}"/>
     <rect x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#dots)" opacity="0.18"/>
   </g>
   {frame(x, y, w, h)}"""
@@ -194,13 +200,13 @@ def hero(w):
     if w > MW:  # foto à direita, longe do avatar da barra lateral do GitHub
         name, _ = name_panel(10, 10, 488, 362)
         stack, _ = stack_panel(10, 380, 488, 150)
-        photo = photo_panel(506, 10, 330, 520, 506 - 120, 10, 520)
+        photo = photo_panel(506, 10, 330, 520, 506 - 60, 10, 520)
         h = 540
     else:  # celular: o avatar do GitHub fica em cima, então a foto vai pro fim
         name, nh = name_panel(10, 10, 400)
         stack, sh = stack_panel(10, 10 + nh + 8, 400)
         py = 10 + nh + 8 + sh + 8
-        photo = photo_panel(10, py, 400, 300, 10, py - 70, 400)
+        photo = photo_panel(10, py, 400, 300, 10, py - 40, 400)
         h = py + 300 + 10
     body = f"""
   <rect width="{w}" height="{h:.0f}" fill="{PAPER}"/>
@@ -220,43 +226,89 @@ def section(w, count):
     write(w, h, body, "Projetos", 41, "sec-projetos.svg")
 
 
-def card(w, p, numeral, i, featured=False):
+def featured(w, p):
+    """Projeto principal: painel grande em preto com descrição, fase atual e roadmap."""
     wide = w > MW
-    bg, num_c, title_c, tag_bg, tag_c, desc_c = (RED, INK, PAPER, PAPER, RED, INK) if featured else (PAPER, RED, INK, INK, PAPER, SOFT)
-    num_size = (110 if wide else 64) if featured else (60 if wide else 44)
-    x = 24 + brush.width(numeral, num_size) + (28 if wide else 16)
-    slant = 16 if wide else 10
-    inner = w - x - 28 - slant
-    top = 34
-    extra = ""
-    if featured:
-        label = "PROJETO PRINCIPAL"
-        extra += f'<path d="{mono_b.path(label, 12, x, top, 2.4)}" fill="{PAPER}"/>'
-        top += 14
-    title_size = dela.fit([p["title"]], (44 if wide else 30) if featured else (28 if wide else 22), inner - 4)
-    title_y = top + title_size * 1.05
-    title_d = dela.path(p["title"], title_size, x, title_y)
-    title = shadowed(title_d, title_c, INK, 3, 3) if featured else f'<path d="{title_d}" fill="{title_c}"/>'
-    tag_y = title_y + 14
-    tag_svg, tag_w = tag(p["tech"], 12, x, tag_y, tag_bg, tag_c)
-    desc_size = 17 if featured and wide else 15
-    desc, last = paragraph(p["desc"], serif, desc_size, x, tag_y + 22 + desc_size * 1.9, inner, desc_c, 1.5)
-    h = max(last + 30, num_size * 1.2 + 30)
-    if featured and p.get("wip"):
-        stamp = "EM CONSTRUÇÃO"
-        sw = mono_b.width(stamp, 13, 2) + 24
-        sx = x + tag_w + 14
-        extra += f'<g transform="rotate(-4 {sx + sw / 2} {tag_y + 11})"><rect x="{sx}" y="{tag_y - 4}" width="{sw}" height="30" fill="none" stroke="{PAPER}" stroke-width="2.5"/><path d="{mono_b.path(stamp, 13, sx + 12, tag_y + 16, 2)}" fill="{PAPER}"/></g>'
-    poly = [(4, 4), (w - 4, 4), (w - 4 - slant, h - 4), (4, h - 4)] if i % 2 == 0 else [(4, 4), (w - 4 - slant, 4), (w - 4, h - 4), (4, h - 4)]
-    points = " ".join(f"{a},{b:.0f}" for a, b in poly)
-    halftone = f'<circle cx="{w - 60}" cy="{h + 30:.0f}" r="{h * 0.6:.0f}" fill="url(#halftone)" opacity="0.15"/>' if not featured else ""
+    pad = 32 if wide else 20
+    num_size = 120 if wide else 64
+    x = pad + brush.width("一", num_size) + (32 if wide else 18)
+    inner = w - x - pad
+    label = "PROJETO PRINCIPAL"
+    stamp = "EM DESENVOLVIMENTO"
+    sw = mono_b.width(stamp, 12, 2) + 24
+    title_size = dela.fit([p["title"]], 48 if wide else 30, inner - 4)
+    title_y = 74 + title_size * 1.05
+    tag_svg, tag_w = tag(p["tech"], 12, x, title_y + 14, PAPER, INK)
+    # carimbo no canto no desktop; no celular não cabe ao lado do rótulo, vai pra perto da etiqueta
+    sx, sy = (w - pad - sw, 32) if wide else (x + tag_w + 12, title_y + 10)
+    desc_size = 17 if wide else 15
+    desc, last = paragraph(p["desc"], serif, desc_size, x, title_y + 36 + desc_size * 1.9, inner, "#D9CFCC")
+    # roadmap: uma caixa por fase; antes da atual = feita, atual = vermelha
+    ry = max(last, pad + num_size * 1.1) + 46
+    cols = len(p["phases"]) if wide else 3
+    gap = 8
+    bw = (w - 2 * pad - gap * (cols - 1)) / cols
+    bh = 58
+    boxes = []
+    for i, name in enumerate(p["phases"]):
+        bx, by = pad + (i % cols) * (bw + gap), ry + 16 + (i // cols) * (bh + gap)
+        if i < p["phase"]:
+            fill, fg, sub = f'fill="{MAROON}"', PAPER, "FEITA"
+        elif i == p["phase"]:
+            fill, fg, sub = f'fill="{RED}"', PAPER, "AGORA"
+        else:
+            fill, fg, sub = f'fill="none" stroke="#5A4A48" stroke-width="2"', "#9C8A88", ""
+        ns = serif.fit([name], 15, bw - 20)
+        boxes.append(
+            f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bh}" {fill}/>'
+            f'<path d="{mono_b.path(f"FASE {i} {sub}".strip(), 10, bx + 10, by + 20, 1.2)}" fill="{fg}"/>'
+            f'<path d="{serif.path(name, ns, bx + 10, by + 44)}" fill="{fg}"/>'
+        )
+    rows = -(-len(p["phases"]) // cols)
+    ny = ry + 16 + rows * (bh + gap) + 22
+    note, last = paragraph(p["note"], serif, 15, pad + mono_b.width("AGORA: ", 12, 1.2), ny, w - 2 * pad - mono_b.width("AGORA: ", 12, 1.2), PAPER, 1.5)
+    h = last + pad
     body = f"""
   <rect width="{w}" height="{h:.0f}" fill="{INK}"/>
-  <clipPath id="panel"><polygon points="{points}"/></clipPath>
-  <g clip-path="url(#panel)"><rect width="{w}" height="{h:.0f}" fill="{bg}"/>{halftone}</g>
-  <path d="{brush.path(numeral, num_size, 24, 24 + num_size * 0.88)}" fill="{num_c}"/>
-  {extra}{title}{tag_svg}{desc}"""
-    write(w, h, body, f"{p['title']} ({p['tech']}): {p['desc']}", 21 + i, f"card-{p['file']}.svg")
+  <circle cx="{w + 20}" cy="-20" r="{180 if wide else 120}" fill="url(#halftone)" opacity="0.3"/>
+  <path d="{brush.path("一", num_size, pad, pad + 40 + num_size * 0.88)}" fill="{RED}"/>
+  <path d="{mono_b.path(label, 12, x, 52, 2.4)}" fill="{RED}"/>
+  <g transform="rotate(-4 {sx + sw / 2} {sy + 15})"><rect x="{sx}" y="{sy}" width="{sw}" height="30" fill="none" stroke="{RED}" stroke-width="2.5"/><path d="{mono_b.path(stamp, 12, sx + 12, sy + 20, 2)}" fill="{RED}"/></g>
+  {shadowed(dela.path(p["title"], title_size, x, title_y), PAPER, RED, 3, 3)}
+  {tag_svg}{desc}
+  <path d="{mono_b.path("ROADMAP", 12, pad, ry, 2.4)}" fill="{RED}"/>
+  {"".join(boxes)}
+  <path d="{mono_b.path("AGORA:", 12, pad, ny, 1.2)}" fill="{RED}"/>
+  {note}
+  {frame(2, 2, w - 4, h - 4, 4)}"""
+    write(w, h, body, f"Projeto principal, em desenvolvimento: {p['title']} ({p['tech']}): {p['desc']} Agora: {p['note']}", 11, f"card-{p['file']}.svg")
+
+
+def card(p, numeral, cw, pos, h=None):
+    """Card de coluna. Sem h devolve a altura que ele precisa; com h, desenha."""
+    medium = p.get("size") == "m"
+    bg, num_c, title_c, tag_bg, tag_c, desc_c = (RED, INK, PAPER, PAPER, RED, INK) if medium else (PAPER, RED, INK, INK, PAPER, SOFT)
+    first, last_col = pos == 0, pos == 2
+    x = 20 if first else 26
+    inner = cw - x - 24
+    title_size = dela.fit([p["title"]], 28 if medium else 23, inner)
+    title_y = 92 + title_size * 1.05
+    desc_size = 16 if medium else 15
+    desc, last = paragraph(p["desc"], serif, desc_size, x, title_y + 44 + desc_size * 1.5, inner, desc_c, 1.5)
+    if h is None:
+        return last + 34
+    tag_svg, _ = tag(p["tech"], 12, x, title_y + 14, tag_bg, tag_c)
+    title_d = dela.path(p["title"], title_size, x, title_y)
+    # cortes diagonais entre vizinhos; lado a lado formam uma faixa de mangá
+    poly = [(4 if first else 10, 4), (cw - 4 if first or last_col else cw - 6, 4), (cw - 4 if last_col else cw - 12, h - 4), (4, h - 4)]
+    points = " ".join(f"{a},{b:.0f}" for a, b in poly)
+    body = f"""
+  <rect width="{cw}" height="{h:.0f}" fill="{INK}"/>
+  <polygon points="{points}" fill="{bg}"/>
+  <path d="{brush.path(numeral, 56, x, 78)}" fill="{num_c}"/>
+  {shadowed(title_d, title_c, INK, 2, 2) if medium else f'<path d="{title_d}" fill="{title_c}"/>'}
+  {tag_svg}{desc}"""
+    write(cw, h, body, f"{p['title']} ({p['tech']}): {p['desc']}", 21 + pos, f"card-{p['file']}.svg")
 
 
 def footer(w):
@@ -284,27 +336,41 @@ def footer(w):
     write(w, h, body, "LinkedIn — 七転八起: Caia sete vezes, levante-se oito", 5, "footer.svg")
 
 
-def readme(projects):
+def readme(widths):
     def pic(name, alt, href="#"):
         return f'<a href="{href}"><picture><source media="(max-width: 767px)" srcset="assets/m/{name}"><img src="assets/{name}" alt="{alt}" width="100%"></picture></a>'
 
-    cards = "\n".join(pic(f"card-{p['file']}.svg", f"{p['title']} ({p['tech']}): {p['desc']}", p["repo"]) for p in projects)
+    def alt(p):
+        return f"{p['title']} ({p['tech']}): {p['desc']}"
+
+    # largura em px (não %): o GitHub limita a imagem à coluna, então no celular cada card ocupa uma linha
+    row = "".join(f'<a href="{p["repo"]}"><img src="assets/card-{p["file"]}.svg" alt="{alt(p)}" width="{cw}"></a>' for p, cw in zip(PROJECTS, widths))
+    top = f"{pic(f'card-{FEATURED["file"]}.svg', f'Projeto principal, em desenvolvimento: {alt(FEATURED)}', FEATURED['repo'])}\n" if FEATURED else ""
     text = f"""{pic("hero.svg", f"Felipe Gegembauer. {TAG}. {BIO} Stack: {', '.join(STACK)}.")}
 
+<p align="center">
 {pic("sec-projetos.svg", "Projetos")}
-{cards}
+{top}{row}
+</p>
 
 {pic("footer.svg", "七転八起: Caia sete vezes, levante-se oito. Link para o LinkedIn.", LINKEDIN)}
 """
     (OUT.parent / "README.md").write_text(text)
 
 
-projects = ([FEATURED] if FEATURED else []) + PROJECTS
+assert len(PROJECTS) == 3, "a linha de cards foi desenhada pra 3 projetos"
 for w in (W, MW):
     hero(w)
-    section(w, len(projects))
-    for i, p in enumerate(projects):
-        card(w, p, "一二三四五六"[i], i, featured=p is FEATURED)
+    section(w, len(PROJECTS) + bool(FEATURED))
+    if FEATURED:
+        featured(w, FEATURED)
     footer(w)
-readme(projects)
+# a coluna do README tem ~834px em telas de 1280px; 830 cabe numa linha só
+weights = [SIZES[p.get("size", "s")] for p in PROJECTS]
+widths = [round(830 * x / sum(weights)) for x in weights]
+numerals = "二三四" if FEATURED else "一二三"
+h = max(card(p, numerals[i], widths[i], i) for i, p in enumerate(PROJECTS))
+for i, p in enumerate(PROJECTS):
+    card(p, numerals[i], widths[i], i, h)
+readme(widths)
 print("ok")
