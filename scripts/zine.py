@@ -13,6 +13,11 @@ from fontTools.ttLib import TTFont
 
 OUT = Path(sys.argv[1])
 (OUT / "m").mkdir(parents=True, exist_ok=True)
+# o nome de cada SVG leva o hash do conteúdo: o cache do GitHub (raw + CDN) segura o nome antigo
+# por minutos e ignora query string, então só um nome novo garante a imagem nova
+for old in [*OUT.glob("*.svg"), *OUT.glob("m/*.svg")]:
+    old.unlink()
+FILES = {}  # "hero.svg" / "m/hero.svg" -> "hero.<hash>.svg" / "m/hero.<hash>.svg"
 AVATAR = Path(__file__).with_name("avatar.jpg")
 
 # Projeto principal: preencha e rode o script. Ele entra como um painel grande acima dos
@@ -146,7 +151,9 @@ def write(w, h, body, aria, seed, name):
   <rect width="{w}" height="{h:.0f}" filter="url(#grain)" opacity="0.35" style="mix-blend-mode:multiply"/>
 </svg>
 """
-    (OUT / ("m" if w == MW else "") / name).write_text(svg)
+    key = ("m/" if w == MW else "") + name
+    FILES[key] = key.replace(".svg", f".{hashlib.sha1(svg.encode()).hexdigest()[:8]}.svg")
+    (OUT / FILES[key]).write_text(svg)
 
 
 def name_panel(x, y, w, h=None):
@@ -358,8 +365,7 @@ def footer(w):
 
 def readme():
     def src(name):
-        # versão pelo conteúdo: o cache de imagens do GitHub segura a URL antiga por horas
-        return f"assets/{name}?v={hashlib.sha1((OUT / name).read_bytes()).hexdigest()[:8]}"
+        return f"assets/{FILES[name]}"
 
     def pic(name, alt, href="#"):
         return f'<a href="{href}"><picture><source media="(max-width: 767px)" srcset="{src("m/" + name)}"><img src="{src(name)}" alt="{alt}" width="100%"></picture></a>'
